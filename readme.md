@@ -1,4 +1,8 @@
-# OLED_Test
+# OLED Test
+
+<div align=center>
+  <img src="https://github.com/Darkone83/OLED-Test-Suite/blob/main/img/OLED_Test.png" width=175> <img src="https://github.com/Darkone83/OLED-Test-Suite/blob/main/img/Darkone83.png" width=300>
+</div>
 
 Dual US2066 20×4 OLED display tester for the **Waveshare ESP32-S3 Zero**. Exercises two displays simultaneously on independent I2C buses with full BLE and serial control interfaces.
 
