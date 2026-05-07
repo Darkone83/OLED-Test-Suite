@@ -6,7 +6,7 @@
 
 Dual US2066 20×4 OLED display tester for the **Waveshare ESP32-S3 Zero**. Exercises two displays simultaneously on independent I2C buses with full BLE and serial control interfaces.
 
-**Team Resurgent** — Xbox Hardware Diagnostics
+**Team Resurgent** — Darkone83
 
 ---
 
