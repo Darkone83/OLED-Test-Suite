@@ -28,4 +28,4 @@
 #define SERIAL_BAUD       115200
 
 // --- Version ---
-#define FIRMWARE_VERSION  "1.1.0"
+#define FIRMWARE_VERSION  "1.2.0"

@@ -10,10 +10,12 @@ enum class TestPattern {
     ROW_ADDRESS_TEST, // Test row mapping
     ALIGNMENT_TEST,   // Test column alignment
     CURSOR_BLINK,     // Show cursor and blink
-    ALL_PIXELS,       // Fill with █ to test all pixels
+    ALL_PIXELS,       // Fill with # to test all pixels
     NUMBERS,          // Fill with sequential numbers
     ALPHABET,         // Fill with alphabet
-    CLEAR_TEST        // Clear and verify
+    CLEAR_TEST,       // Clear and verify
+    ANIMATION_TEST,   // HW display shift, invert flash, fade out, blink
+    BRIGHTNESS_TEST   // SW contrast sweep + HW fade out comparison
 };
 
 namespace TestPatterns {
@@ -33,6 +35,8 @@ namespace TestPatterns {
     void numbers(uint8_t target);
     void alphabet(uint8_t target);
     void clearTest(uint8_t target);
+    void animationTest(uint8_t target);
+    void brightnessTest(uint8_t target);
 
     // Get pattern name
     const char* getPatternName(TestPattern pattern);

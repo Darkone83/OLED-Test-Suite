@@ -33,6 +33,7 @@ public:
     void displayOn(uint8_t target);
     void displayOff(uint8_t target);
     void setInvert(uint8_t target, bool invert);
+    void setFadeMode(uint8_t target, uint8_t mode, uint8_t interval);
 
     // Query functions
     bool isDisplay0Connected() const { return _disp0_present; }

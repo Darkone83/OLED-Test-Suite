@@ -113,7 +113,7 @@ bool US2066LCD::begin(int sda, int scl, int rst, uint8_t addr, TwoWire* wire) {
   if (!i2cSend2(_wire, _addr, CTRL_CMD, 0x7F, _i2cError)) return false;
 
   if (!i2cSend2(_wire, _addr, CTRL_CMD, 0xD9, _i2cError)) return false;
-  if (!i2cSend2(_wire, _addr, CTRL_CMD, 0xF1, _i2cError)) return false;
+  if (!i2cSend2(_wire, _addr, CTRL_CMD, 0x71, _i2cError)) return false;  // Phase2=7, Phase1=1 (POR)
 
   if (!i2cSend2(_wire, _addr, CTRL_CMD, 0xDB, _i2cError)) return false;
   if (!i2cSend2(_wire, _addr, CTRL_CMD, 0x40, _i2cError)) return false;
@@ -144,13 +144,15 @@ bool US2066LCD::begin(int sda, int scl, int rst, uint8_t addr, TwoWire* wire) {
 
 void US2066LCD::setRowMapping(RowMappingType type) {
   switch (type) {
-    case ROW_MAPPING_STANDARD:
-      _row_addresses[0] = 0x00; _row_addresses[1] = 0x40;
-      _row_addresses[2] = 0x14; _row_addresses[3] = 0x54;
-      break;
     case ROW_MAPPING_SEQUENTIAL:
+      // NHD-0420CW-AB3 DDRAM table — correct mapping for this display
       _row_addresses[0] = 0x00; _row_addresses[1] = 0x20;
       _row_addresses[2] = 0x40; _row_addresses[3] = 0x60;
+      break;
+    case ROW_MAPPING_STANDARD:
+      // Common HD44780 20x4 mapping — does NOT match this display's DDRAM layout
+      _row_addresses[0] = 0x00; _row_addresses[1] = 0x40;
+      _row_addresses[2] = 0x14; _row_addresses[3] = 0x54;
       break;
     case ROW_MAPPING_ALTERNATIVE:
       _row_addresses[0] = 0x00; _row_addresses[1] = 0x20;
@@ -236,8 +238,12 @@ void US2066LCD::noDisplay() {
 }
 
 void US2066LCD::setInvert(bool invert) {
-  // 0xA6 = normal, 0xA7 = inverted (US2066 datasheet pg.28)
-  i2cSend2(_wire, _addr, CTRL_CMD, invert ? 0xA7 : 0xA6, _i2cError);
+  // US2066 REV bit in Function Set (RE=1 mode):
+  // 0x2A = RE=1, REV=0 → normal display
+  // 0x2B = RE=1, REV=1 → reversed display
+  // Must exit RE=1 mode after (return to RE=0, IS=0)
+  i2cSend2(_wire, _addr, CTRL_CMD, invert ? 0x2B : 0x2A, _i2cError);
+  i2cSend2(_wire, _addr, CTRL_CMD, CMD_FUNCSET_RE0,       _i2cError);
 }
 
 void US2066LCD::cursor() {
@@ -301,6 +307,31 @@ void US2066LCD::writeRow(uint8_t row, const String& text) {
   _cursor_col = (W ? (W - 1) : 0);
 }
 
+void US2066LCD::shiftDisplay(bool right, uint8_t steps, uint16_t stepDelayMs) {
+  // Fundamental command set - no mode change needed
+  // 0x1C = display shift right (S/C=1, R/L=1)
+  // 0x18 = display shift left  (S/C=1, R/L=0)
+  uint8_t cmd = right ? 0x1C : 0x18;
+  for (uint8_t i = 0; i < steps; i++) {
+    i2cSend2(_wire, _addr, CTRL_CMD, cmd, _i2cError);
+    delay(stepDelayMs);
+  }
+}
+
+void US2066LCD::setFadeMode(uint8_t mode, uint8_t interval) {
+  // mode 0 = disabled
+  // mode 1 = fade out (contrast ramps to 0, stays off)
+  // mode 2 = blink (fade out then back in, loops)
+  // interval = A[3:0]: 0=8 frames, 1=16 frames ... 15=128 frames per step
+  uint8_t param = 0x00;
+  if      (mode == 1) param = (0x02 << 4) | (interval & 0x0F);  // A[5:4]=10
+  else if (mode == 2) param = (0x03 << 4) | (interval & 0x0F);  // A[5:4]=11
+
+  enterOledCmdSet();
+  i2cSend2(_wire, _addr, CTRL_CMD, 0x23,  _i2cError);  // Set Fade Out and Blinking
+  i2cSend2(_wire, _addr, CTRL_CMD, param, _i2cError);
+  exitOledCmdSet();
+}
 void US2066LCD::enterOledCmdSet() {
   i2cSend2(_wire, _addr, CTRL_CMD, CMD_FUNCSET_RE1, _i2cError);
   i2cSend2(_wire, _addr, CTRL_CMD, CMD_OLED_ON,     _i2cError);

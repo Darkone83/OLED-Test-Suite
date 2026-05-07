@@ -225,6 +225,11 @@ OLED_Test/
 
 ## Changelog
 
+### v1.2.0
+- Added new Animation test mode
+- Updated US2066 instruction set
+- Patched Flashing Script
+
 ### v1.1.0
 - Migrated to NimBLE-Arduino — resolves GATT discovery failures on ESP32 Arduino 3.x
 - Breathing RGB rainbow LED while BLE client is connected

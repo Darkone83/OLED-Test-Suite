@@ -39,7 +39,7 @@
  *     0:READ:ALL
  *     *:INFO:STATUS
  * 
- * Version: 1.1.0
+ * Version: 1.2.0
  * Team: Team Resurgent
  */
 
@@ -67,7 +67,8 @@ static const TestPattern autoTestSequence[] = {
     TestPattern::NUMBERS,
     TestPattern::ALPHABET,
     TestPattern::ALIGNMENT_TEST,
-    TestPattern::ROW_ADDRESS_TEST
+    TestPattern::ROW_ADDRESS_TEST,
+    TestPattern::ANIMATION_TEST
 };
 static const uint8_t NUM_AUTO_TESTS = sizeof(autoTestSequence) / sizeof(autoTestSequence[0]);
 
@@ -256,6 +257,7 @@ void loop() {
                         else if (testName.equals("CONTRAST")) pat = TestPattern::CONTRAST_SWEEP;
                         else if (testName.equals("CURSOR"))   pat = TestPattern::CURSOR_BLINK;
                         else if (testName.equals("PIXELS"))   pat = TestPattern::ALL_PIXELS;
+                        else if (testName.equals("ANIMATE"))  pat = TestPattern::ANIMATION_TEST;
                         else { Serial.println("ERROR: Unknown test pattern"); found = false; }
                         if (found) { TestPatterns::run(target, pat, param); Serial.println("OK"); }
                     } else if (cmdPart.startsWith("CONFIG:CONTRAST:")) {
@@ -323,9 +325,12 @@ void printHelp() {
     Serial.println("  reboot             Flush serial and restart device");
 
     Serial.println("\n-- BLE/Serial Commands (Format: target:command:params) --");
+    Serial.println("  Target REQUIRED: 0 = Disp 0, 1 = Disp 1, * = Both");
+    Serial.println("  e.g.  *:INFO:STATUS   *:CLEAR   0:DISPLAY:OFF");
     Serial.println("  Display : WRITE, CLEAR, READ, DISPLAY:ON, DISPLAY:OFF");
     Serial.println("  Test    : TEST:FILL/CHECKER/CHARSET/NUMBERS/ALPHABET");
     Serial.println("            TEST:ALIGN/ROWTEST/SCROLL/CONTRAST/CURSOR/PIXELS");
+    Serial.println("            TEST:ANIMATE");
     Serial.println("  Config  : CONFIG:CONTRAST/ROWMAP/OFFSET/INVERT");
     Serial.println("  Query   : INFO:STATUS, INFO:VERSION");
     Serial.println("\n  Type 'help <topic>' for details.");
@@ -475,6 +480,13 @@ void printHelpTopic(const String& topic) {
         Serial.println("");
         Serial.println("  [t]:TEST:PIXELS");
         Serial.println("    Fill all cells with ## to test all pixel columns.");
+        Serial.println("");
+        Serial.println("  [t]:TEST:ANIMATE");
+        Serial.println("    Hardware animation test (4 phases, ~15 seconds):");
+        Serial.println("    1) HW display shift (0x18/0x1C)  2) Invert flash (REV bit)");
+        Serial.println("    3) HW fade out (0x23 fade mode)   4) HW blink (0x23 blink mode)");
+        Serial.println("    Tests all US2066 animation commands end-to-end.");
+        Serial.println("");
         Serial.println("========================================\n");
 
     } else if (topic.equalsIgnoreCase("config")) {
@@ -489,16 +501,17 @@ void printHelpTopic(const String& topic) {
         Serial.println("    Example: *:CONFIG:CONTRAST:128");
         Serial.println("");
         Serial.println("  [t]:CONFIG:ROWMAP:SEQ");
-        Serial.println("    Sequential row mapping. Rows addressed 0,1,2,3");
-        Serial.println("    in order. Use if display shows rows out of order.");
+        Serial.println("    Sequential mapping (default) — NHD-0420CW-AB3 correct mapping.");
+        Serial.println("    Row order: 0x00, 0x20, 0x40, 0x60 (matches datasheet DDRAM table).");
         Serial.println("");
         Serial.println("  [t]:CONFIG:ROWMAP:STD");
-        Serial.println("    Standard US2066 row mapping (default).");
-        Serial.println("    Row order: 0->0x00, 1->0x40, 2->0x14, 3->0x54");
+        Serial.println("    HD44780 20x4 mapping — does NOT match NHD-0420CW-AB3 DDRAM.");
+        Serial.println("    Row order: 0x00, 0x40, 0x14, 0x54");
+        Serial.println("    Use only if SEQ produces wrong row order on a different module.");
         Serial.println("");
         Serial.println("  [t]:CONFIG:ROWMAP:ALT");
-        Serial.println("    Alternative row mapping for non-standard wiring.");
-        Serial.println("    Row order: 0->0x00, 1->0x20, 2->0x40, 3->0x60");
+        Serial.println("    Alternative mapping for non-standard vendor configurations.");
+        Serial.println("    Row order: 0x00, 0x20, 0x14, 0x34");
         Serial.println("");
         Serial.println("  [t]:CONFIG:OFFSET:n");
         Serial.println("    Shift display content by n columns.");
@@ -524,7 +537,7 @@ void printHelpTopic(const String& topic) {
         Serial.println("    Example: *:INFO:STATUS");
         Serial.println("");
         Serial.println("  *:INFO:VERSION");
-        Serial.println("    Returns firmware version string e.g. v1.0.0");
+        Serial.println("    Returns firmware version string e.g. v1.1.0");
         Serial.println("    Useful for PC app version checking.");
         Serial.println("");
         Serial.println("  0:READ:ALL");
@@ -695,5 +708,3 @@ void onBLEDisconnect() {
         startAutoTest();
     }
 }
-
-

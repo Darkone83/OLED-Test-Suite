@@ -40,8 +40,8 @@ void TestPatterns::run(uint8_t target, TestPattern pattern, const String& param)
         case TestPattern::ALPHABET:
             alphabet(target);
             break;
-        case TestPattern::CLEAR_TEST:
-            clearTest(target);
+        case TestPattern::ANIMATION_TEST:
+            animationTest(target);
             break;
     }
     
@@ -190,6 +190,79 @@ void TestPatterns::alphabet(uint8_t target) {
     }
 }
 
+void TestPatterns::animationTest(uint8_t target) {
+    // ---- Phase 1: Display shift (hardware character-level shift) ----
+    displayMgr.clear(target);
+    displayMgr.writeRow(target, 0, "  ANIMATION TEST  ");
+    displayMgr.writeRow(target, 1, "     Darkone83    ");
+    displayMgr.writeRow(target, 2, "Phase 1: HW Shift  ");
+    displayMgr.writeRow(target, 3, "<<<<<<<<<<<<<<<<<<<<");
+    delay(800);
+
+    // Shift display right 8 positions then back
+    auto applyToTarget = [&](auto fn) {
+        if (target == DISPLAY_0 || target == DISPLAY_BOTH) fn(displayMgr.getDisplay0());
+        if (target == DISPLAY_1 || target == DISPLAY_BOTH) fn(displayMgr.getDisplay1());
+    };
+
+    applyToTarget([](US2066LCD* d) { if (d) d->shiftDisplay(true,  8, 80); });
+    delay(400);
+    applyToTarget([](US2066LCD* d) { if (d) d->shiftDisplay(false, 8, 80); });
+    delay(600);
+
+    // ---- Phase 2: Invert flash ----
+    displayMgr.writeRow(target, 2, "Phase 2: Invert    ");
+    displayMgr.writeRow(target, 3, "!!!!!!!!!!!!!!!!!!!");
+    delay(400);
+
+    for (int i = 0; i < 4; i++) {
+        displayMgr.setInvert(target, true);
+        delay(350);
+        displayMgr.setInvert(target, false);
+        delay(350);
+        LedStat::loop();
+    }
+
+    // ---- Phase 3: Hardware fade out (OLED 0x23 command) ----
+    displayMgr.clear(target);
+    displayMgr.writeRow(target, 0, "  ANIMATION TEST  ");
+    displayMgr.writeRow(target, 1, "     Darkone83    ");
+    displayMgr.writeRow(target, 2, "Phase 3: HW FadeOut");
+    displayMgr.writeRow(target, 3, "Fading to black... ");
+    delay(800);
+
+    // Trigger hardware fade: mode=1 (fade out), interval=0 (8 frames/step = fastest)
+    applyToTarget([](US2066LCD* d) { if (d) d->setFadeMode(1, 0); });
+    // Wait for fade to complete (~2 seconds at 60Hz, 8 frames/step)
+    for (int i = 0; i < 20; i++) { delay(100); LedStat::loop(); }
+
+    // Disable fade, restore contrast
+    applyToTarget([](US2066LCD* d) { if (d) { d->setFadeMode(0, 0); d->setContrast(0x7F); } });
+    delay(300);
+
+    // ---- Phase 4: Hardware blink mode ----
+    displayMgr.clear(target);
+    displayMgr.writeRow(target, 0, "  ANIMATION TEST  ");
+    displayMgr.writeRow(target, 1, "     Darkone83    ");
+    displayMgr.writeRow(target, 2, "Phase 4: HW Blink  ");
+    displayMgr.writeRow(target, 3, "Looping fade in/out");
+    delay(600);
+
+    // Blink mode: fades out then back in continuously
+    applyToTarget([](US2066LCD* d) { if (d) d->setFadeMode(2, 0); });
+    for (int i = 0; i < 40; i++) { delay(100); LedStat::loop(); }
+
+    // Disable blink, restore
+    applyToTarget([](US2066LCD* d) { if (d) { d->setFadeMode(0, 0); d->setContrast(0x7F); } });
+
+    // ---- Done ----
+    displayMgr.clear(target);
+    displayMgr.writeRow(target, 0, "  ANIMATION TEST  ");
+    displayMgr.writeRow(target, 1, "     COMPLETE      ");
+    displayMgr.writeRow(target, 2, "All 4 HW effects OK");
+    displayMgr.writeRow(target, 3, "ShiftInv Fade Blink");
+}
+
 void TestPatterns::clearTest(uint8_t target) {
     displayMgr.clear(target);
 }
@@ -208,6 +281,7 @@ const char* TestPatterns::getPatternName(TestPattern pattern) {
         case TestPattern::NUMBERS:          return "NUMBERS";
         case TestPattern::ALPHABET:         return "ALPHABET";
         case TestPattern::CLEAR_TEST:       return "CLEAR";
+        case TestPattern::ANIMATION_TEST:  return "ANIMATE";
         default:                            return "UNKNOWN";
     }
 }

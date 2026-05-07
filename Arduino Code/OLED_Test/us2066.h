@@ -7,9 +7,9 @@ static constexpr uint8_t CTRL_CMD  = 0x80;  // Command
 static constexpr uint8_t CTRL_DATA = 0x40;  // Data
 
 enum RowMappingType : uint8_t {
-  ROW_MAPPING_STANDARD,        // 0x00, 0x40, 0x14, 0x54 (common HD44780 20x4)
-  ROW_MAPPING_SEQUENTIAL,      // 0x00, 0x20, 0x40, 0x60 (strict 20-col rows)
-  ROW_MAPPING_ALTERNATIVE,     // 0x00, 0x20, 0x14, 0x34 (some vendors)
+  ROW_MAPPING_SEQUENTIAL,      // 0x00, 0x20, 0x40, 0x60 — matches NHD-0420CW-AB3 DDRAM table (default)
+  ROW_MAPPING_STANDARD,        // 0x00, 0x40, 0x14, 0x54 — common HD44780 20x4 (not this display)
+  ROW_MAPPING_ALTERNATIVE,     // 0x00, 0x20, 0x14, 0x34 — some alternate vendor configs
 };
 
 class US2066LCD {
@@ -34,7 +34,7 @@ public:
   void home();
   void displayOn(bool cursor = false, bool blink = false);
   void noDisplay();
-  void setInvert(bool invert);  // Display inversion (0xA6 normal, 0xA7 inverted)
+  void setInvert(bool invert);  // REV bit via Function Set RE=1: 0x2B=inverted, 0x2A=normal
   void cursor();
   void noCursor();
   void blink();
@@ -47,6 +47,8 @@ public:
   bool setContrast(uint8_t level);  // 0x00–0xFF
   bool supportsContrast() const { return _contrastCapable; }
   void setI2CClock(uint32_t hz);
+  void shiftDisplay(bool right, uint8_t steps, uint16_t stepDelayMs); // Fundamental cmd 0x18/0x1C
+  void setFadeMode(uint8_t mode, uint8_t interval);                   // OLED cmd 0x23 — mode: 0=off 1=fade 2=blink
 
   // --- Content Retrieval ---
   String getRowContent(uint8_t row) const;

@@ -195,6 +195,11 @@ void DisplayManager::setInvert(uint8_t target, bool invert) {
     if (_disp1_present && _isValidTarget(target, DISPLAY_1)) _lcd1.setInvert(invert);
 }
 
+void DisplayManager::setFadeMode(uint8_t target, uint8_t mode, uint8_t interval) {
+    if (_disp0_present && _isValidTarget(target, DISPLAY_0)) _lcd0.setFadeMode(mode, interval);
+    if (_disp1_present && _isValidTarget(target, DISPLAY_1)) _lcd1.setFadeMode(mode, interval);
+}
+
 String DisplayManager::getDisplayContent(uint8_t display) {
     if (display == DISPLAY_0 && _disp0_present) {
         return _lcd0.getAllContent();
